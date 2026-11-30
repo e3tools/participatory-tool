@@ -17,12 +17,18 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v4
-    - name: Build Docker image - Single Site
-      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh --tag stevenyaga/frappe-backend:latest
-    - name: Build Docker image - Multiple Sites
-      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh --tag stevenyaga/frappe-backend-multiple-sites:latest
+    - name: Build Engage image - Single Site
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh APPS_TO_INSTALL="insights gis participatory_backend" --tag stevenyaga/engage-backend:latest
+    - name: Build Engage image - Multiple Sites
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh APPS_TO_INSTALL="insights gis participatory_backend" --tag stevenyaga/engage-backend-multiple-sites:latest
+    - name: Build Engage PMTS image - Single Site
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh --build-arg APPS_TO_INSTALL="insights gis participatory_backend project_monitor" --tag stevenyaga/engage-pmts-backend:latest
+    - name: Build Engage PMTS image - Multiple Sites
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh  APPS_TO_INSTALL="insights gis participatory_backend project_monitor" --tag stevenyaga/engage-pmts-backend-multiple-sites:latest
     - name: Push image to Docker Hub
       run: |
         docker login -u stevenyaga -p ${{ secrets.DOCKER_HUB_TOKEN }}
-        docker push stevenyaga/frappe-backend:latest
-        docker push stevenyaga/frappe-backend-multiple-sites:latest
+        docker push stevenyaga/engage-backend:latest
+        docker push stevenyaga/engage-backend-multiple-sites:latest
+        docker push stevenyaga/engage-pmts-backend:latest
+        docker push stevenyaga/engage-pmts-backend-multiple-sites:latest
