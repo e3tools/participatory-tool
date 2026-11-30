@@ -18,13 +18,13 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
     - name: Build Engage image - Single Site
-      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh APPS_TO_INSTALL="insights gis participatory_backend" --tag stevenyaga/engage-backend:latest
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh --build-arg APPS_TO_INSTALL="insights gis participatory_backend" --tag stevenyaga/engage-backend:latest
     - name: Build Engage image - Multiple Sites
-      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh APPS_TO_INSTALL="insights gis participatory_backend" --tag stevenyaga/engage-backend-multiple-sites:latest
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh --build-arg APPS_TO_INSTALL="insights gis participatory_backend" --tag stevenyaga/engage-backend-multiple-sites:latest
     - name: Build Engage PMTS image - Single Site
       run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh --build-arg APPS_TO_INSTALL="insights gis participatory_backend project_monitor" --tag stevenyaga/engage-pmts-backend:latest
     - name: Build Engage PMTS image - Multiple Sites
-      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh  APPS_TO_INSTALL="insights gis participatory_backend project_monitor" --tag stevenyaga/engage-pmts-backend-multiple-sites:latest
+      run: docker build . --file deploy/Dockerfile --build-arg ENTRYPOINT_SCRIPT=create-multiple-sites.sh --build-arg APPS_TO_INSTALL="insights gis participatory_backend project_monitor" --tag stevenyaga/engage-pmts-backend-multiple-sites:latest
     - name: Push image to Docker Hub
       run: |
         docker login -u stevenyaga -p ${{ secrets.DOCKER_HUB_TOKEN }}
