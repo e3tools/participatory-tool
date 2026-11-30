@@ -10,8 +10,14 @@ CREATE_SITES_SCRIPT="$SCRIPT_DIR/create-sites.sh"
 
 # Target single site name (can be passed as argument 1 or default to frontend.site)
 SINGLE_SITE="${1:-frontend.site}"
+APPS_ARG="${2:-${APPS_TO_INSTALL:-${ENGAGE_APPS:-}}}"
 
 echo "Starting single-site creation for: $SINGLE_SITE"
 
 # Call create-sites.engage.sh with a single site argument
-exec "$CREATE_SITES_SCRIPT" "$SINGLE_SITE"
+# exec "$CREATE_SITES_SCRIPT" "$SINGLE_SITE"
+if [ -n "$APPS_ARG" ]; then
+  exec "$CREATE_SITES_SCRIPT" --apps "$APPS_ARG" "$SINGLE_SITE"
+else
+  exec "$CREATE_SITES_SCRIPT" "$SINGLE_SITE"
+fi
