@@ -99,6 +99,10 @@ RUN chmod +x /home/frappe/frappe-bench/create-sites.sh \
 ARG ENTRYPOINT_SCRIPT=create-single-site.sh
 ENV ENTRYPOINT_SCRIPT=${ENTRYPOINT_SCRIPT}
 
+ARG APPS_TO_INSTALL=""
+ENV APPS_TO_INSTALL=${APPS_TO_INSTALL}
+ENV ENGAGE_APPS=${APPS_TO_INSTALL}
+
 RUN echo "======APPS FOLDER CONTENTS======" \
     && ls /home/frappe/frappe-bench/apps
 

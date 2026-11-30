@@ -1,7 +1,12 @@
 #!/bin/bash
 
 # Make sure the script has executable permissions (`chmod +x create-sites.sh`) before running.
+set -e 
 
+# # Collect site names passed as arguments (supports a single site or a space-separated list of sites)
+# SITES_TO_CREATE=("$@")
+
+#!/bin/bash
 set -e
 
 # Target bench path inside the container
@@ -10,16 +15,50 @@ BENCH_DIR="/home/frappe/frappe-bench"
 # Ensure we are operating inside the bench directory
 cd "$BENCH_DIR"
 
-ls "$BENCH_DIR/apps"
+# ENGAGE_APPS="insights gis participatory_backend project_monitor" 
+# Default apps list (used if neither --apps nor APPS_TO_INSTALL / ENGAGE_APPS is set)
+DEFAULT_ENGAGE_APPS="insights gis participatory_backend"
+ 
+# Resolve raw apps string from Docker build-arg/env (APPS_TO_INSTALL or ENGAGE_APPS) before parsing CLI flags
+APPS_LIST_RAW="${APPS_TO_INSTALL:-${ENGAGE_APPS:-$DEFAULT_ENGAGE_APPS}}"
 
-cat "$BENCH_DIR/sites/apps.txt"
+# Collect positional site names passed as arguments (supports a single site or a space-separated list of sites)
+SITES_TO_CREATE=()
 
-ls "$BENCH_DIR/apps/project_monitor"
+# Parse optional --apps / --apps=<list> arguments and gather site names 
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --apps)
+      # Override apps list when --apps <apps> is passed explicitly
+      if [ -n "$2" ]; then
+        APPS_LIST_RAW="$2"
+        shift 2
+      else
+        echo "Error: --apps requires a non-empty list of apps."
+        exit 1
+      fi
+      ;;
+    --apps=*)
+      # Override apps list when --apps=<apps> syntax is used
+      APPS_LIST_RAW="${1#*=}"
+      if [ -z "$APPS_LIST_RAW" ]; then
+        echo "Error: --apps= requires a non-empty list of apps."
+        exit 1
+      fi
+      shift
+      ;;
+    *)
+      # Treat any remaining argument as a target site name
+      SITES_TO_CREATE+=("$1")
+      shift
+      ;;
+  esac
+done
 
-ENGAGE_APPS="insights gis participatory_backend project_monitor"
+# Normalize commas or extra spaces into a space-separated list
+APPS_TO_INSTALL_NORMALIZED=$(echo "$APPS_LIST_RAW" | tr ',' ' ' | xargs)
 
-# Collect site names passed as arguments (supports a single site or a space-separated list of sites)
-SITES_TO_CREATE=("$@")
+echo "Apps to install: ${ENGAGE_APPS:-<none>}"
 
 # Fall back to configured county site environment variables if no site arguments are passed
 if [ ${#SITES_TO_CREATE[@]} -eq 0 ]; then
@@ -86,7 +125,7 @@ create_site_if_missing() {
   fi
 
   # install apps
-  for APP in $ENGAGE_APPS; do
+  for APP in $APPS_TO_INSTALL_NORMALIZED; do
     install_app "$SITE_NAME" "$APP"
   done
 }
@@ -103,8 +142,7 @@ install_app() {
     bench --site "$SITE_NAME" install-app "$APP_NAME" 
   fi
 } 
-
-# Delete the site that is not applicable
+ 
 # Iterate over all sites passed to the script (or fallback list) and create each if missing
 for SITE in "${SITES_TO_CREATE[@]}"; do
   if [ -n "$SITE" ]; then
@@ -131,3 +169,20 @@ exec "$BENCH_DIR/env/bin/gunicorn" \
   --timeout 120 \
   --preload \
   frappe.app:application
+
+### How Wrapper Scripts Can Call It
+# ./create-sites.sh --apps "${APPS_TO_INSTALL:-gis participatory_backend}" "${1:-frontend.site}"
+
+# Multiple sites with apps list:
+# ./create-sites.sh --apps "${APPS_TO_INSTALL:-insights gis participatory_backend project_monitor}" "${SITE_LIST[@]}"
+
+# Using APPS_TO_INSTALL directly from Dockerfile / ENV:
+# ARG APPS_TO_INSTALL="insights gis participatory_backend project_monitor"
+# ENV APPS_TO_INSTALL=${APPS_TO_INSTALL}
+
+# For Docker build
+# docker build . \
+#   --file deploy/Dockerfile \
+#   --build-arg ENTRYPOINT_SCRIPT=create-single-site.sh \
+#   --build-arg APPS_TO_INSTALL="gis participatory_backend" \
+#   --tag stevenyaga/frappe-backend:latest
